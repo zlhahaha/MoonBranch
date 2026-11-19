@@ -7,7 +7,13 @@ fn qualified(schema : String, table : String) -> String {
 }
 
 ///|
-fn literal(v : String) -> String { "'\{v.replace_all(old="'", new="''")}'" }
+fn literal(v : String) -> String {
+  let escaped = v.replace_all(old="\\", new="\\\\")
+    .replace_all(old="\n", new="\\n")
+    .replace_all(old="\r", new="\\r")
+    .replace_all(old="'", new="''")
+  "E'\{escaped}'"
+}
 
 ///|
 fn assert_sql(condition : String, message : String) -> String {

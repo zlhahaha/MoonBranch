@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "schema": "shop",
+  "max_rows": 8,
+  "tables": [
+    {
+      "name": "items",
+      "columns": ["id", "tenant", "order_id", "sku"],
+      "key": ["id"],
+      "foreign_keys": [{"columns": ["tenant", "order_id"], "parent": "orders", "references": ["tenant", "id"]}]
+    },
+    {
+      "name": "orders",
+      "columns": ["tenant", "id", "customer_id", "metadata"],
+      "key": ["tenant", "id"],
+      "foreign_keys": [{"columns": ["customer_id"], "parent": "customers", "references": ["id"]}]
+    },
+    {
+      "name": "customers",
+      "columns": ["id", "email", "contact_note"],
+      "key": ["id"],
+      "foreign_keys": []
+    }
+  ],
+  "roots": [{"table": "orders", "keys": [["eu", "42"]]}],
+  "follow": [
+    {"from": "orders", "child": "items", "foreign_key": 0},
+    {"from": "customers", "child": "orders", "foreign_key": 0}
+  ],
+  "masks": [
+    {"table": "customers", "column": "email", "value": "fixture@example.test"},
+    {"table": "customers", "column": "contact_note", "value": null}
+  ]
+}
