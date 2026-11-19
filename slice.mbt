@@ -119,7 +119,9 @@ pub fn slice(spec : Spec, data : Dataset) -> Dataset raise BranchError {
     keys.sort()
     output[table.name] = keys.map(fn(key) {
       let ordered = {}
-      for col in table.columns { ordered[col] = rows[table.name][key][col] }
+      for col in table.columns {
+        ordered[col] = mask_value(spec, table.name, col).unwrap_or(rows[table.name][key][col])
+      }
       ordered
     })
   }

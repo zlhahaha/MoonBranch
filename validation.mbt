@@ -57,6 +57,7 @@ pub fn validate(spec : Spec) -> Unit raise BranchError {
         "root key for \{root.table} must be an array of text values matching the primary key")
     }
   }
+  validate_masks(spec, tables)
   for edge in spec.follow {
     guard tables.get(edge.child) is Some(child) else { raise Invalid("unknown follow child table") }
     require(edge.foreign_key >= 0 && edge.foreign_key < child.foreign_keys.length(), "invalid follow foreign key index")
