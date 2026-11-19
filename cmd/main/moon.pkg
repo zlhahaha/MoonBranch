@@ -1,0 +1,12 @@
+// import {
+//   "zlhahaha/moonbranch" @lib,
+// }
+
+import {
+  "zlhahaha/moonbranch" @branch,
+  "moonbitlang/core/json",
+}
+
+pkgtype(kind: "executable")
+
+options("supported-targets": "js")
