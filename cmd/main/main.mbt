@@ -17,8 +17,12 @@ fn dispatch(operation : String, input : String) -> String raise {
     raise @branch.Invalid("missing recipe")
   }
   let spec : @branch.Spec = @json.from_json(spec_json)
-  if operation == "capture-sql" { return @branch.capture_sql(spec) }
-  guard fields.get("data") is Some(data_json) else { raise @branch.Invalid("missing data") }
+  if operation == "capture-sql" {
+    return @branch.capture_sql(spec)
+  }
+  guard fields.get("data") is Some(data_json) else {
+    raise @branch.Invalid("missing data")
+  }
   let data : @branch.Dataset = @json.from_json(data_json)
   match operation {
     "slice" => {
@@ -36,7 +40,7 @@ fn dispatch(operation : String, input : String) -> String raise {
 
 ///|
 fn main {
-  try println(dispatch(node_command(), node_read())) catch {
+  println(dispatch(node_command(), node_read())) catch {
     @branch.Invalid(message) => node_error(message)
     _ => node_error("malformed JSON or incompatible recipe/data format")
   }

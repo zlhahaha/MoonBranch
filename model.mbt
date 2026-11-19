@@ -27,7 +27,7 @@ pub(all) struct Root {
 pub(all) struct Follow {
   from : String
   child : String
-  foreign_key : Int
+  foreign_key : Int32
 }
 
 ///|
@@ -41,13 +41,13 @@ pub(all) struct Mask {
 ///|
 #derive(FromJson, ToJson)
 pub(all) struct Spec {
-  version : Int
+  version : Int32
   schema : String
   tables : Array[Table]
   roots : Array[Root]
   follow : Array[Follow]
   masks : Array[Mask]
-  max_rows : Int
+  max_rows : Int32
 }
 
 ///|
@@ -70,3 +70,45 @@ pub fn parse_spec(text : String) -> Spec raise {
 pub fn parse_dataset(text : String) -> Dataset raise {
   @json.from_json(@json.parse(text))
 }
+
+///|
+pub extend ForeignKey with @json.FromJson::{from_json}
+
+///|
+pub extend ForeignKey with @json.ToJson::{to_json}
+
+///|
+pub extend Table with @json.FromJson::{from_json}
+
+///|
+pub extend Table with @json.ToJson::{to_json}
+
+///|
+pub extend Root with @json.FromJson::{from_json}
+
+///|
+pub extend Root with @json.ToJson::{to_json}
+
+///|
+pub extend Follow with @json.FromJson::{from_json}
+
+///|
+pub extend Follow with @json.ToJson::{to_json}
+
+///|
+pub extend Mask with @json.FromJson::{from_json}
+
+///|
+pub extend Mask with @json.ToJson::{to_json}
+
+///|
+pub extend Spec with @json.FromJson::{from_json}
+
+///|
+pub extend Spec with @json.ToJson::{to_json}
+
+///|
+pub extend Dataset with @json.FromJson::{from_json}
+
+///|
+pub extend Dataset with @json.ToJson::{to_json}

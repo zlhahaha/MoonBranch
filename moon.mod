@@ -19,7 +19,7 @@ repository = "https://github.com/zlhahaha/MoonBranch"
 
 license = "Apache-2.0"
 
-keywords = ["postgresql", "fixtures", "testing", "reproducibility"]
+keywords = [ "postgresql", "fixtures", "testing", "reproducibility" ]
 
 preferred_target = "js"
 

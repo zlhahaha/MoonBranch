@@ -1,0 +1,100 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zlhahaha/moonbranch"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub let capture_limit : Int32
+
+pub fn capture_sql(Spec) -> String raise BranchError
+
+pub fn check_capture_size(Dataset) -> Unit raise BranchError
+
+pub fn parse_dataset(String) -> Dataset raise
+
+pub fn parse_spec(String) -> Spec raise
+
+pub fn restore_sql(Spec, Dataset) -> String raise BranchError
+
+pub fn slice(Spec, Dataset) -> Dataset raise BranchError
+
+pub fn validate(Spec) -> Unit raise BranchError
+
+pub fn verify_branch(Spec, Dataset) -> Unit raise BranchError
+
+// Errors
+pub(all) suberror BranchError {
+  Invalid(String)
+}
+
+// Types and methods
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Dataset {
+  tables : Map[String, Array[Map[String, @json.Json]]]
+}
+pub fn Dataset::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Dataset::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Follow {
+  from : String
+  child : String
+  foreign_key : Int32
+}
+pub fn Follow::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Follow::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct ForeignKey {
+  columns : Array[String]
+  parent : String
+  references : Array[String]
+}
+pub fn ForeignKey::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ForeignKey::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Mask {
+  table : String
+  column : String
+  value : @json.Json
+}
+pub fn Mask::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Mask::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Root {
+  table : String
+  keys : Array[Array[@json.Json]]
+}
+pub fn Root::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Root::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Spec {
+  version : Int32
+  schema : String
+  tables : Array[Table]
+  roots : Array[Root]
+  follow : Array[Follow]
+  masks : Array[Mask]
+  max_rows : Int32
+}
+pub fn Spec::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Spec::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Table {
+  name : String
+  columns : Array[String]
+  key : Array[String]
+  foreign_keys : Array[ForeignKey]
+}
+pub fn Table::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Table::to_json(Self) -> @json.Json
+
+// Type aliases
+
+// Traits
