@@ -36,7 +36,7 @@ jobs:
       - name: Install MoonBit
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/moonbit-install.sh"
-          bash "$RUNNER_TEMP/moonbit-install.sh" '0.10.20+65efd5b93'
+          bash "$RUNNER_TEMP/moonbit-install.sh" latest
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - name: Install PostgreSQL client
         run: |
