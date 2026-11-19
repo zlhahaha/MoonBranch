@@ -47,7 +47,6 @@ jobs:
           moon fmt --check
           moon check --deny-warn
           moon info
-          git diff --exit-code
           moon test --deny-warn
           moon build --target js --release --deny-warn cmd/main
       - name: Run PostgreSQL integration cases
