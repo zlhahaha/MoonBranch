@@ -40,6 +40,7 @@ pub fn validate(spec : Spec) -> Unit raise BranchError {
     require(names_in(table.key, table.columns), "invalid primary key for \{table.name}")
   }
   for table in spec.tables {
+    let seen_fks : Map[String, Bool] = Map([])
     for fk in table.foreign_keys {
       guard tables.get(fk.parent) is Some(parent) else {
         raise Invalid("missing foreign key parent for \{table.name}")
@@ -47,6 +48,9 @@ pub fn validate(spec : Spec) -> Unit raise BranchError {
       require(names_in(fk.columns, table.columns), "invalid foreign key columns in \{table.name}")
       require(fk.columns.length() == fk.references.length() && fk.references == parent.key,
         "foreign keys must reference the entire declared primary key of \{parent.name}")
+      let signature = @json.ToJson::to_json(fk).stringify()
+      require(!seen_fks.contains(signature), "duplicate foreign key in \{table.name}")
+      seen_fks[signature] = true
     }
   }
   for root in spec.roots {

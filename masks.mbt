@@ -7,9 +7,18 @@ fn validate_masks(spec : Spec, tables : Map[String, Table]) -> Unit raise Branch
     require(!seen.contains(location), "duplicate mask for \{mask.table}.\{mask.column}")
     seen[location] = true
     require(table.columns.contains(mask.column), "unknown mask column in \{table.name}")
-    require(mask.value is (String(_) | Null), "mask must be PostgreSQL input text or null")
+    require(safe_input(mask.value), "mask must be PostgreSQL input text or null")
     require(!table.key.contains(mask.column) && !table.foreign_keys.any(fn(fk) { fk.columns.contains(mask.column) }),
       "mask cannot change a primary or foreign key: \{table.name}.\{mask.column}")
+  }
+}
+
+///|
+fn safe_input(value : Json) -> Bool {
+  match value {
+    String(text) => !text.contains("\u0000")
+    Null => true
+    _ => false
   }
 }
 

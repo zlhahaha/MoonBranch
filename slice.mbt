@@ -36,7 +36,7 @@ fn index_rows(
     for row in rows {
       require(row.length() == table.columns.length(), "unexpected row columns in \{table.name}")
       for col in table.columns {
-        require(row.get(col) is Some(String(_) | Null), "expected text or null for \{table.name}.\{col}")
+        require(row.get(col) is Some(value) && safe_input(value), "expected text or null for \{table.name}.\{col}")
       }
       guard row_key(row, table.key) is Some(key) else {
         raise Invalid("null primary key in \{table.name}")
