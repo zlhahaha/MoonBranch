@@ -20,4 +20,6 @@ MoonBranch 的输入由配方和已经授权使用的 PostgreSQL 样本组成；
 
 ## 验证链
 
-MoonBit 单测覆盖复合键、关联边界、排序、缺失父行、行预算和字段遮盖。`scripts/integration.mjs` 用真实 PostgreSQL 创建独立数据库，验证恢复、约束失败回滚和 catalog 漂移。夹具为项目自制合成数据。GitHub Actions 在 push 和 PR 上重复运行构建、静态检查和测试；验收应以实际运行记录为准。
+MoonBit 单测覆盖复合键、关联边界、循环、排序、缺失父行、行预算和字段遮盖。`scripts/integration.mjs` 用真实 PostgreSQL 创建独立数据库，验证恢复、约束失败回滚和 catalog 漂移。夹具为项目自制合成数据。GitHub Actions 在 push 和 PR 上重复运行构建、静态检查和测试；验收应以实际运行记录为准。
+
+运行 `node scripts/benchmark.mjs` 可用合成数据检查引擎在 1,001、10,001、50,001 行输入下的耗时与结果范围。报告五次独立进程的中位数，包含 Node 启动、JSON 解析、图计算和结果编码。它不测 PostgreSQL，也不用于跨机器的性能承诺。
