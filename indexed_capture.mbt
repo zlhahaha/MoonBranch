@@ -98,7 +98,7 @@ pub fn indexed_capture_sql(spec : Spec) -> String raise BranchError {
     )
     let join_on = same_columns(table.key, table.key, "t", "k")
     outputs.push(
-      "SELECT \{literal(table.name)} AS name, COALESCE(json_agg(r), '[]'::json) AS rows FROM (SELECT \{fields} FROM selected s CROSS JOIN LATERAL \{record} k JOIN \{name} t ON \{join_on} WHERE s.name = \{literal(table.name)} AND NOT b.overflow) r",
+      "SELECT \{literal(table.name)} AS name, COALESCE(json_agg(r.*), '[]'::json) AS rows FROM (SELECT \{fields} FROM selected s CROSS JOIN LATERAL \{record} k JOIN \{name} t ON \{join_on} WHERE s.name = \{literal(table.name)} AND NOT b.overflow) r",
     )
   }
   let root_sql = roots.join("\nUNION ALL\n")

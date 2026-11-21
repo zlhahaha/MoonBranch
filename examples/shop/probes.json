@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "items_by_tenant",
+      "table": "items",
+      "filters": [],
+      "group_by": ["tenant"],
+      "measure": "count",
+      "column": "",
+      "max_groups": 8
+    }
+  ]
+}

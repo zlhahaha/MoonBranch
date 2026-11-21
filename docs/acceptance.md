@@ -1,4 +1,4 @@
-# MoonBranch 0.2.0 验收复现
+# MoonBranch 0.3.0 验收复现
 
 公开入口：[GitHub](https://github.com/zlhahaha/MoonBranch) · [提交记录](https://github.com/zlhahaha/MoonBranch/commits/main/) · [GitHub Actions](https://github.com/zlhahaha/MoonBranch/actions/workflows/ci.yml) · [Mooncakes](https://mooncakes.io/docs/zlhahaha/moonbranch)。
 
@@ -17,6 +17,7 @@
 在配置好 `psql` 和隔离的 PostgreSQL 实例后，运行：
 
 ```sh
+node scripts/measure-source.mjs --require-6000
 moon fmt --check
 moon check --deny-warn
 moon test --deny-warn
@@ -31,3 +32,5 @@ node scripts/integration.mjs
 3. 对合法制品先预演再恢复：预演结束时目标表仍为空，正式恢复后可查到数据。对不兼容迁移，两种路径都返回约束错误并保持目标表为空。另有跨表延迟外键循环的独立用例。
 
 默认采集将表名、主键和“允许向下扩展”作为递归状态。一行最多有两种状态，所以取到超过两倍预算的状态时，必然已超过行预算。输出仍通过独立的 MoonBit 内存实现验证与排序。PostgreSQL 递归去重语义见[官方文档](https://www.postgresql.org/docs/16/queries-with.html)。
+
+行数门槛独立于测试数量。脚本排除空行、纯注释、独立多行字符串内容（包括 SQL 模板）、测试、生成文件、依赖和 Node 桥接。CI 在两个 PostgreSQL 版本的任务中都强制执行门槛。

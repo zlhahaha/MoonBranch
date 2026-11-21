@@ -6,21 +6,99 @@ import {
 }
 
 // Values
+pub fn apply_delta(Spec, Dataset, Delta, reverse? : Bool) -> (Spec, Dataset) raise BranchError
+
+pub fn audit_branch(Spec, Dataset, DataPolicy) -> PolicyReport raise BranchError
+
+pub fn build_recipe(Catalog, RecipeScope) -> Spec raise BranchError
+
 pub let capture_limit : Int32
 
 pub fn capture_sql(Spec) -> String raise BranchError
 
 pub fn check_capture_size(Dataset) -> Unit raise BranchError
 
+pub fn check_contract(Spec, Dataset, DataContract) -> ContractResult raise BranchError
+
+pub fn check_relationships(Spec, Dataset, RelationshipContract) -> RelationshipReport raise BranchError
+
+pub fn compare_branches(Spec, Dataset, Spec, Dataset) -> BranchComparison raise BranchError
+
+pub fn compare_catalogs(Spec, Catalog, Catalog) -> SchemaComparison raise BranchError
+
+pub fn compare_observations(Spec, ReplayObservation, ReplayObservation) -> ObservationVerdict raise BranchError
+
+pub fn compare_probes(Array[ProbeResult], Array[ProbeResult]) -> ProbeComparison raise BranchError
+
+pub fn compose_branches(Array[(Spec, Dataset)], Int32) -> (Spec, Dataset) raise BranchError
+
+pub fn create_delta(Spec, Dataset, Spec, Dataset) -> Delta raise BranchError
+
+pub fn default_replay_limit() -> ReplayLimit
+
+pub fn edit_fixture(Spec, Dataset, FixtureEdit) -> Dataset raise BranchError
+
+pub fn enforce_baseline(Spec, Dataset, Spec, Dataset, DifferenceBudget) -> BaselineResult raise BranchError
+
+pub fn estimate_replay(Spec, Dataset, Catalog, ReplayLimit) -> ReplayEstimate raise BranchError
+
+pub fn evaluate_policy(Spec, DataPolicy) -> PolicyReport raise BranchError
+
+pub fn explain_branch(Spec, Dataset) -> Lineage raise BranchError
+
+pub fn export_csv(Spec, Dataset) -> Array[CsvTable] raise BranchError
+
+pub fn freeze_roots(Spec, Array[Root]) -> Spec raise BranchError
+
+pub fn guard_target_types(Spec, Dataset, Catalog, Catalog) -> TypeCompatibility raise BranchError
+
+pub fn import_csv(Spec, Array[CsvTable]) -> Dataset raise BranchError
+
 pub fn indexed_capture_sql(Spec) -> String raise BranchError
+
+pub fn inspect_catalog_sql(String) -> String raise BranchError
+
+pub fn measure_fixture_coverage(Spec, Dataset, CoverageSpec) -> FixtureCoverage raise BranchError
+
+pub fn merge_branches(Spec, Dataset, Dataset, Dataset) -> BranchMerge raise BranchError
+
+pub fn normalize_branch(Spec, Dataset) -> (Spec, Dataset) raise BranchError
+
+pub fn normalize_recipe(Spec) -> Spec raise BranchError
+
+pub fn observe_replay_sql(Spec, Dataset, Catalog, ProbeSuite) -> String raise BranchError
+
+pub fn ordered_replay_sql(Spec, Dataset, Catalog, commit? : Bool) -> String raise BranchError
+
+pub fn parse_catalog(String) -> Catalog raise
 
 pub fn parse_dataset(String) -> Dataset raise
 
 pub fn parse_spec(String) -> Spec raise
 
+pub fn partition_branch(Spec, Dataset, Array[RootGroup]) -> Array[NamedBranch] raise BranchError
+
+pub fn plan_replay(Spec, Dataset, Catalog) -> ReplaySchedule raise BranchError
+
+pub fn preflight(Spec, Catalog, target? : Bool) -> PreflightReport raise BranchError
+
+pub fn probe_suite_sql(Spec, ProbeSuite) -> String raise BranchError
+
+pub fn project_branch(Spec, Dataset, BranchProjection) -> (Spec, Dataset) raise BranchError
+
+pub fn reduce_fixture(Spec, Dataset, ReductionGoal) -> ReductionResult raise BranchError
+
 pub fn rehearse_sql(Spec, Dataset) -> String raise BranchError
 
+pub fn rekey_branch(Spec, Dataset, RekeyPolicy, Catalog) -> (Spec, Dataset) raise BranchError
+
 pub fn restore_sql(Spec, Dataset) -> String raise BranchError
+
+pub fn review_scope(Spec) -> ScopeReview raise BranchError
+
+pub fn run_regression(RegressionPlan, RegressionInputs) -> RegressionOutcome raise BranchError
+
+pub fn select_roots_sql(Spec, RootSelection) -> String raise BranchError
 
 pub fn slice(Spec, Dataset) -> Dataset raise BranchError
 
@@ -34,12 +112,255 @@ pub(all) suberror BranchError {
 }
 
 // Types and methods
+#derive(@json.ToJson)
+pub(all) struct BaselineResult {
+  passed : Bool
+  comparison : BranchComparison
+  findings : Array[Finding]
+}
+pub fn BaselineResult::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct BranchComparison {
+  comparable : Bool
+  differences : Array[Finding]
+  tables : Array[TableChange]
+}
+pub fn BranchComparison::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct BranchMerge {
+  merged : Bool
+  conflicts : Array[MergeConflict]
+  data : Dataset?
+}
+pub fn BranchMerge::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct BranchProjection {
+  version : Int32
+  tables : Array[ScopeTable]
+  roots : Array[Root]
+  max_rows : Int32
+}
+pub fn BranchProjection::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn BranchProjection::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Catalog {
+  schema : String
+  tables : Array[CatalogTable]
+}
+pub fn Catalog::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Catalog::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct CatalogColumn {
+  name : String
+  type_name : String
+  nullable : Bool
+  has_default : Bool
+  generated : Bool
+  identity : Bool
+  supported_key : Bool
+}
+pub fn CatalogColumn::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn CatalogColumn::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct CatalogForeignKey {
+  name : String
+  columns : Array[String]
+  parent_schema : String
+  parent_table : String
+  references : Array[String]
+  validated : Bool
+  match_simple : Bool
+  deferrable : Bool
+}
+pub fn CatalogForeignKey::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn CatalogForeignKey::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct CatalogIndex {
+  columns : Array[String]
+  usable : Bool
+}
+pub fn CatalogIndex::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn CatalogIndex::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct CatalogTable {
+  name : String
+  columns : Array[CatalogColumn]
+  primary_key : Array[String]
+  foreign_keys : Array[CatalogForeignKey]
+  indexes : Array[CatalogIndex]
+  eligible : Bool
+  has_triggers : Bool
+}
+pub fn CatalogTable::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn CatalogTable::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct CheckResult {
+  id : String
+  table : String
+  passed : Bool
+  observed : Int32
+  message : String
+}
+pub fn CheckResult::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct ColumnBudget {
+  column : String
+  max_changed : Int32
+}
+pub fn ColumnBudget::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ColumnBudget::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct ColumnPolicy {
+  name : String
+  handling : String
+  reason : String
+}
+pub fn ColumnPolicy::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ColumnPolicy::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct ContractResult {
+  passed : Bool
+  checks : Array[CheckResult]
+}
+pub fn ContractResult::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct CoverageMeasure {
+  id : String
+  kind : String
+  observed : Int32
+  required : Int32
+  missing_examples : Array[Int32]
+  covered : Bool
+}
+pub fn CoverageMeasure::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct CoverageRequirement {
+  id : String
+  table : String
+  kind : String
+  columns : Array[String]
+  examples : Array[Array[@json.Json]]
+  minimum : Int32
+  foreign_key : Int32?
+}
+pub fn CoverageRequirement::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn CoverageRequirement::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct CoverageSpec {
+  version : Int32
+  requirements : Array[CoverageRequirement]
+}
+pub fn CoverageSpec::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn CoverageSpec::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct CsvTable {
+  table : String
+  content : String
+}
+pub fn CsvTable::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn CsvTable::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct DataContract {
+  version : Int32
+  rules : Array[Rule]
+}
+pub fn DataContract::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn DataContract::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct DataPolicy {
+  version : Int32
+  require_classification : Bool
+  allow_root_identifiers : Bool
+  tables : Array[PolicyTable]
+}
+pub fn DataPolicy::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn DataPolicy::to_json(Self) -> @json.Json
+
 #derive(@json.FromJson, @json.ToJson)
 pub(all) struct Dataset {
   tables : Map[String, Array[Map[String, @json.Json]]]
 }
 pub fn Dataset::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Dataset::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Delta {
+  version : Int32
+  original_recipe : Spec
+  candidate_recipe : Spec
+  tables : Array[DeltaTable]
+}
+pub fn Delta::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Delta::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct DeltaRow {
+  key : Array[@json.Json]
+  before : Map[String, @json.Json]?
+  after : Map[String, @json.Json]?
+}
+pub fn DeltaRow::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn DeltaRow::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct DeltaTable {
+  table : String
+  rows : Array[DeltaRow]
+}
+pub fn DeltaTable::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn DeltaTable::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct DifferenceBudget {
+  version : Int32
+  allow_scope_change : Bool
+  tables : Array[TableBudget]
+}
+pub fn DifferenceBudget::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn DifferenceBudget::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct Finding {
+  level : String
+  code : String
+  table : String
+  column : String
+  message : String
+}
+pub fn Finding::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct FixtureCoverage {
+  covered : Bool
+  measures : Array[CoverageMeasure]
+}
+pub fn FixtureCoverage::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct FixtureEdit {
+  version : Int32
+  edits : Array[RecordEdit]
+}
+pub fn FixtureEdit::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn FixtureEdit::to_json(Self) -> @json.Json
 
 #derive(@json.FromJson, @json.ToJson)
 pub(all) struct Follow {
@@ -59,6 +380,14 @@ pub(all) struct ForeignKey {
 pub fn ForeignKey::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ForeignKey::to_json(Self) -> @json.Json
 
+#derive(@json.ToJson)
+pub(all) struct Lineage {
+  tables : Array[TableLineage]
+  relationships : Array[RelationshipLineage]
+  total : Int32
+}
+pub fn Lineage::to_json(Self) -> @json.Json
+
 #derive(@json.FromJson, @json.ToJson)
 pub(all) struct Mask {
   table : String
@@ -68,6 +397,348 @@ pub(all) struct Mask {
 pub fn Mask::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Mask::to_json(Self) -> @json.Json
 
+#derive(@json.ToJson)
+pub(all) struct MergeConflict {
+  table : String
+  kind : String
+  count : Int32
+  columns : Array[String]
+}
+pub fn MergeConflict::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct NamedBranch {
+  name : String
+  spec : Spec
+  data : Dataset
+}
+pub fn NamedBranch::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct ObservationVerdict {
+  passed : Bool
+  schema : SchemaComparison
+  probes : ProbeComparison
+  findings : Array[Finding]
+}
+pub fn ObservationVerdict::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct PolicyReport {
+  allowed : Bool
+  findings : Array[Finding]
+}
+pub fn PolicyReport::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct PolicyTable {
+  name : String
+  columns : Array[ColumnPolicy]
+  max_rows : Int32?
+}
+pub fn PolicyTable::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn PolicyTable::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct PreflightReport {
+  schema : String
+  mode : String
+  compatible : Bool
+  findings : Array[Finding]
+}
+pub fn PreflightReport::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Probe {
+  name : String
+  table : String
+  filters : Array[RootPredicate]
+  group_by : Array[String]
+  measure : String
+  column : String
+  max_groups : Int32
+}
+pub fn Probe::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Probe::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct ProbeComparison {
+  passed : Bool
+  cases : Array[ProbeDifference]
+}
+pub fn ProbeComparison::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct ProbeDifference {
+  name : String
+  status : String
+  groups_added : Int32
+  groups_removed : Int32
+  values_changed : Int32
+  groups_compared : Int32
+}
+pub fn ProbeDifference::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct ProbeGroup {
+  key : Array[@json.Json]
+  value : @json.Json
+}
+pub fn ProbeGroup::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ProbeGroup::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct ProbeResult {
+  name : String
+  groups : Array[ProbeGroup]
+  overflow : Bool
+}
+pub fn ProbeResult::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ProbeResult::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct ProbeSuite {
+  version : Int32
+  cases : Array[Probe]
+}
+pub fn ProbeSuite::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ProbeSuite::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct RecipeScope {
+  tables : Array[ScopeTable]
+  roots : Array[Root]
+  follow : Array[ScopeEdge]
+  masks : Array[Mask]
+  max_rows : Int32
+}
+pub fn RecipeScope::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RecipeScope::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct RecordEdit {
+  action : String
+  table : String
+  key : Array[@json.Json]
+  expected : Map[String, @json.Json]
+  values : Map[String, @json.Json]
+}
+pub fn RecordEdit::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RecordEdit::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct ReductionGoal {
+  version : Int32
+  contract : DataContract
+  preserve : Array[String]
+  max_trials : Int32
+}
+pub fn ReductionGoal::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ReductionGoal::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct ReductionResult {
+  spec : Spec
+  data : Dataset
+  initial_roots : Int32
+  remaining_roots : Int32
+  initial_rows : Int32
+  remaining_rows : Int32
+  trials : Int32
+  exhausted : Bool
+}
+pub fn ReductionResult::to_json(Self) -> @json.Json
+
+pub(all) struct RegressionInputs {
+  candidate_recipe : Spec
+  candidate : Dataset
+  candidate_digest : String
+  baseline : (Spec, Dataset)?
+  target : Catalog?
+  receipt : ReplayReceipt?
+}
+
+#derive(@json.ToJson)
+pub(all) struct RegressionOutcome {
+  plan : String
+  passed : Bool
+  stages : Array[RegressionStage]
+}
+pub fn RegressionOutcome::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct RegressionPlan {
+  version : Int32
+  name : String
+  policy : DataPolicy?
+  contracts : Array[DataContract]
+  budget : DifferenceBudget?
+  maximum_depth : Int32?
+  coverage : CoverageSpec?
+  relationships : RelationshipContract?
+  replay_limit : ReplayLimit?
+  rehearsal_required : Bool
+  target_required : Bool?
+  warnings_are_errors : Bool?
+}
+pub fn RegressionPlan::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RegressionPlan::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct RegressionStage {
+  name : String
+  status : String
+  details : @json.Json
+}
+pub fn RegressionStage::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct RekeyPolicy {
+  version : Int32
+  tables : Array[RekeyTable]
+}
+pub fn RekeyPolicy::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RekeyPolicy::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct RekeyTable {
+  table : String
+  first : Int32
+  prefix : String
+}
+pub fn RekeyTable::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RekeyTable::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct RelationshipCheck {
+  id : String
+  passed : Bool
+  parent_rows : Int32
+  matched_children : Int32
+  below_minimum : Int32
+  above_maximum : Int32
+}
+pub fn RelationshipCheck::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct RelationshipContract {
+  version : Int32
+  rules : Array[RelationshipRule]
+}
+pub fn RelationshipContract::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RelationshipContract::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct RelationshipLineage {
+  child : String
+  parent : String
+  columns : Array[String]
+  references : Array[String]
+  linked_rows : Int32
+  nullable_rows : Int32
+  distinct_parents : Int32
+  traversed_downward : Int32
+}
+pub fn RelationshipLineage::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct RelationshipReport {
+  passed : Bool
+  checks : Array[RelationshipCheck]
+}
+pub fn RelationshipReport::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct RelationshipRule {
+  id : String
+  child : String
+  foreign_key : Int32
+  min_children : Int32
+  max_children : Int32?
+  root_parents_only : Bool
+  child_matches : Array[ValueMatch]
+  parent_matches : Array[ValueMatch]
+}
+pub fn RelationshipRule::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RelationshipRule::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct ReplayBatch {
+  table : String
+  size : Int32
+}
+pub fn ReplayBatch::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct ReplayEstimate {
+  permitted : Bool
+  tables : Array[ReplayTableWork]
+  total_rows : Int32
+  total_statements : Int32
+  total_payload_characters : Int64
+  findings : Array[Finding]
+}
+pub fn ReplayEstimate::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct ReplayLimit {
+  version : Int32
+  max_rows : Int32
+  max_statements : Int32
+  max_payload_characters : Int64
+  max_statement_rows : Int32
+}
+pub fn ReplayLimit::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ReplayLimit::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct ReplayObservation {
+  version : Int32
+  artifact_digest : String
+  catalog : Catalog
+  probes : SessionReport
+  rehearsal : ReplayReceipt
+}
+pub fn ReplayObservation::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ReplayObservation::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct ReplayReceipt {
+  version : Int32
+  sha256 : String
+  status : String
+  server_version : String
+  database : String
+}
+pub fn ReplayReceipt::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ReplayReceipt::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct ReplaySchedule {
+  batches : Array[ReplayBatch]
+  rows : Int32
+  deferred_relationships : Int32
+}
+pub fn ReplaySchedule::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct ReplayTableWork {
+  table : String
+  rows : Int32
+  statements : Int32
+  payload_characters : Int64
+  null_cells : Int64
+}
+pub fn ReplayTableWork::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct ReviewComponent {
+  tables : Array[String]
+  cyclic : Bool
+  direct_dependencies : Array[String]
+}
+pub fn ReviewComponent::to_json(Self) -> @json.Json
+
 #derive(@json.FromJson, @json.ToJson)
 pub(all) struct Root {
   table : String
@@ -75,6 +746,116 @@ pub(all) struct Root {
 }
 pub fn Root::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Root::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct RootGroup {
+  name : String
+  roots : Array[Root]
+  max_rows : Int32
+}
+pub fn RootGroup::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RootGroup::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct RootPredicate {
+  column : String
+  operator : String
+  values : Array[@json.Json]
+}
+pub fn RootPredicate::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RootPredicate::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct RootQuery {
+  table : String
+  all : Array[RootPredicate]
+  order : Array[RootSort]
+  limit : Int32
+}
+pub fn RootQuery::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RootQuery::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct RootSelection {
+  version : Int32
+  queries : Array[RootQuery]
+}
+pub fn RootSelection::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RootSelection::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct RootSort {
+  column : String
+  direction : String
+  nulls : String
+}
+pub fn RootSort::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RootSort::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Rule {
+  id : String
+  table : String
+  kind : String
+  columns : Array[String]
+  values : Array[@json.Json]
+  min : Int32?
+  max : Int32?
+}
+pub fn Rule::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Rule::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct SchemaComparison {
+  compatible : Bool
+  changes : Array[SchemaDifference]
+}
+pub fn SchemaComparison::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct SchemaDifference {
+  level : String
+  code : String
+  table : String
+  field : String
+  previous : String
+  current : String
+}
+pub fn SchemaDifference::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct ScopeEdge {
+  child : String
+  constraint : String
+}
+pub fn ScopeEdge::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ScopeEdge::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct ScopeReview {
+  components : Array[ReviewComponent]
+  reachable_from_roots : Array[String]
+  not_reached_from_roots : Array[String]
+  findings : Array[Finding]
+}
+pub fn ScopeReview::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct ScopeTable {
+  name : String
+  columns : Array[String]
+}
+pub fn ScopeTable::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ScopeTable::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct SessionReport {
+  version : Int32
+  suite_digest : String
+  results : Array[ProbeResult]
+}
+pub fn SessionReport::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SessionReport::to_json(Self) -> @json.Json
 
 #derive(@json.FromJson, @json.ToJson)
 pub(all) struct Spec {
@@ -98,6 +879,55 @@ pub(all) struct Table {
 }
 pub fn Table::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Table::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct TableBudget {
+  table : String
+  max_added : Int32
+  max_removed : Int32
+  max_modified : Int32
+  allowed_columns : Array[String]
+  column_budgets : Array[ColumnBudget]
+}
+pub fn TableBudget::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn TableBudget::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct TableChange {
+  table : String
+  added : Int32
+  removed : Int32
+  modified : Int32
+  unchanged : Int32
+  columns : Map[String, Int32]
+}
+pub fn TableChange::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct TableLineage {
+  table : String
+  total : Int32
+  roots : Int32
+  descendants : Int32
+  dependencies : Int32
+  maximum_distance : Int32
+}
+pub fn TableLineage::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub(all) struct TypeCompatibility {
+  compatible : Bool
+  findings : Array[Finding]
+}
+pub fn TypeCompatibility::to_json(Self) -> @json.Json
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct ValueMatch {
+  column : String
+  value : @json.Json
+}
+pub fn ValueMatch::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ValueMatch::to_json(Self) -> @json.Json
 
 // Type aliases
 

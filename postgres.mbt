@@ -137,7 +137,7 @@ pub fn capture_sql(spec : Spec) -> String raise BranchError {
     let name = qualified(spec.schema, table.name)
     let fields = capture_fields(spec, table)
     queries.push(
-      "SELECT \{literal(table.name)} AS name, COALESCE(json_agg(r), '[]'::json) AS rows FROM (SELECT \{fields} FROM \{name} t LIMIT \{capture_limit + 1}) r",
+      "SELECT \{literal(table.name)} AS name, COALESCE(json_agg(r.*), '[]'::json) AS rows FROM (SELECT \{fields} FROM \{name} t LIMIT \{capture_limit + 1}) r",
     )
   }
   let body = queries.join("\nUNION ALL\n")

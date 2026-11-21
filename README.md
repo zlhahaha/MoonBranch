@@ -46,7 +46,7 @@ PowerShell 中用 `$env:MOONBRANCH_SOURCE = 'moonbranch_demo_source'` 或 `$env:
 ## MoonBit 库
 
 ```bash
-moon add zlhahaha/moonbranch@0.2.0
+moon add zlhahaha/moonbranch@0.3.0
 ```
 
 在调用方 `moon.pkg` 引入 `"zlhahaha/moonbranch" @branch`。`parse_spec`、`parse_dataset` 读取输入；`slice` 和 `verify_branch` 不依赖数据库连接。需要接入自己的 PostgreSQL 客户端时，可用 `capture_sql`、`check_capture_size` 和 `restore_sql`。完整签名见 [公开接口](pkg.generated.mbti)。Node 只负责进程、文件和 SHA-256。
@@ -69,4 +69,4 @@ moon build --target js --release --deny-warn cmd/main
 node scripts/integration.mjs
 ```
 
-集成测试覆盖一致性、关联范围、遮盖、篡改检测、外键变化、复合键、跨表循环、重复恢复拒绝、迁移预演与事务回滚。[评审复现步骤](docs/acceptance.md) · [设计与相近项目](docs/design.md)。许可证：[Apache-2.0](LICENSE)。
+集成测试覆盖一致性、关联范围、遮盖、篡改检测、外键变化、复合键、跨表循环、重复恢复拒绝、迁移预演与事务回滚。[评审复现步骤](docs/acceptance.md) · [0.3.0 工作流](docs/workflows.md) · [设计与相近项目](docs/design.md)。许可证：[Apache-2.0](LICENSE)。
