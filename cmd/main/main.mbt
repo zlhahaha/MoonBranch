@@ -20,13 +20,18 @@ fn dispatch(operation : String, input : String) -> String raise {
   if operation == "capture-sql" {
     return @branch.capture_sql(spec)
   }
+  if operation == "indexed-capture-sql" {
+    return @branch.indexed_capture_sql(spec)
+  }
   guard fields.get("data") is Some(data_json) else {
     raise @branch.Invalid("missing data")
   }
   let data : @branch.Dataset = @json.from_json(data_json)
   match operation {
-    "slice" => {
-      @branch.check_capture_size(data)
+    "slice" | "slice-scanned" => {
+      if operation == "slice-scanned" {
+        @branch.check_capture_size(data)
+      }
       @json.ToJson::to_json(@branch.slice(spec, data)).stringify()
     }
     "verify" => {
@@ -34,6 +39,7 @@ fn dispatch(operation : String, input : String) -> String raise {
       "ok"
     }
     "restore-sql" => @branch.restore_sql(spec, data)
+    "rehearse-sql" => @branch.rehearse_sql(spec, data)
     _ => raise @branch.Invalid("unknown engine operation")
   }
 }

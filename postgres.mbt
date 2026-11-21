@@ -109,6 +109,25 @@ fn lock_list(spec : Spec) -> String {
 }
 
 ///|
+fn snapshot_sql(spec : Spec, body : String) -> String {
+  "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\n\{pg_settings}LOCK TABLE \{lock_list(spec)} IN ACCESS SHARE MODE;\n\{catalog_checks(spec)}\{body}\nCOMMIT;\n"
+}
+
+///|
+fn capture_fields(spec : Spec, table : Table) -> String {
+  table.columns
+  .map(fn(col) {
+    let expr = match mask_value(spec, table.name, col) {
+      Some(String(value)) => "\{literal(value)}::text"
+      Some(Null) => "NULL::text"
+      _ => "t.\{ident(col)}::text"
+    }
+    "\{expr} AS \{ident(col)}"
+  })
+  .join(", ")
+}
+
+///|
 /// Read each declared table in one consistent snapshot. Masked columns are
 /// replaced in PostgreSQL before any source value reaches the client.
 pub fn capture_sql(spec : Spec) -> String raise BranchError {
@@ -116,22 +135,16 @@ pub fn capture_sql(spec : Spec) -> String raise BranchError {
   let queries : Array[String] = []
   for table in spec.tables {
     let name = qualified(spec.schema, table.name)
-    let fields = table.columns
-      .map(fn(col) {
-        let expr = match mask_value(spec, table.name, col) {
-          Some(String(value)) => "\{literal(value)}::text"
-          Some(Null) => "NULL::text"
-          _ => "t.\{ident(col)}::text"
-        }
-        "\{expr} AS \{ident(col)}"
-      })
-      .join(", ")
+    let fields = capture_fields(spec, table)
     queries.push(
       "SELECT \{literal(table.name)} AS name, COALESCE(json_agg(r), '[]'::json) AS rows FROM (SELECT \{fields} FROM \{name} t LIMIT \{capture_limit + 1}) r",
     )
   }
   let body = queries.join("\nUNION ALL\n")
-  "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\n\{pg_settings}LOCK TABLE \{lock_list(spec)} IN ACCESS SHARE MODE;\n\{catalog_checks(spec)}SELECT json_build_object('tables', json_object_agg(name, rows)) FROM (\{body}) AS snapshot;\nCOMMIT;\n"
+  snapshot_sql(
+    spec,
+    "SELECT json_build_object('tables', json_object_agg(name, rows)) FROM (\{body}) AS snapshot;",
+  )
 }
 
 ///|

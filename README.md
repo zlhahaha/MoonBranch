@@ -15,7 +15,7 @@ JSON 配方 + PostgreSQL 一致性快照
 
 ## 安装与快速开始
 
-需要 [MoonBit CLI](https://www.moonbitlang.com/download/)、Node.js ≥ 22.4、PostgreSQL 和 `psql`。项目已在 PostgreSQL 18.6 上实测；CI 配置覆盖 16 和 18。
+需要 [MoonBit CLI](https://www.moonbitlang.com/download/)（`moonc` 不低于 0.10.14，建议使用最新版；本地验证为 0.10.20）、Node.js ≥ 22.4、PostgreSQL 和 `psql`。CI 覆盖 PostgreSQL 16 和 18。
 
 ```bash
 git clone https://github.com/zlhahaha/MoonBranch.git
@@ -34,6 +34,7 @@ psql -X -v ON_ERROR_STOP=1 -d moonbranch_demo_target -f examples/shop/schema.sql
 
 MOONBRANCH_SOURCE=moonbranch_demo_source node bin/moonbranch.mjs capture examples/shop/recipe.json shop.branch.json
 node bin/moonbranch.mjs verify shop.branch.json
+MOONBRANCH_TARGET=moonbranch_demo_target node bin/moonbranch.mjs rehearse shop.branch.json
 MOONBRANCH_TARGET=moonbranch_demo_target node bin/moonbranch.mjs restore shop.branch.json
 psql -X -d moonbranch_demo_target -c 'SELECT tenant, id FROM shop.orders;'
 ```
@@ -45,7 +46,7 @@ PowerShell 中用 `$env:MOONBRANCH_SOURCE = 'moonbranch_demo_source'` 或 `$env:
 ## MoonBit 库
 
 ```bash
-moon add zlhahaha/moonbranch@0.1.0
+moon add zlhahaha/moonbranch@0.2.0
 ```
 
 在调用方 `moon.pkg` 引入 `"zlhahaha/moonbranch" @branch`。`parse_spec`、`parse_dataset` 读取输入；`slice` 和 `verify_branch` 不依赖数据库连接。需要接入自己的 PostgreSQL 客户端时，可用 `capture_sql`、`check_capture_size` 和 `restore_sql`。完整签名见 [公开接口](pkg.generated.mbti)。Node 只负责进程、文件和 SHA-256。
@@ -53,7 +54,8 @@ moon add zlhahaha/moonbranch@0.1.0
 ## 范围与数据处理
 
 - 首版面向已有**经批准的开发或预生产样本库**。配方显式声明表、列、主外键、根、子边和遮盖项。`capture` 不会自动查找个人信息；未遮盖字段、主键和根键仍可能敏感。制品经审查后再共享。SHA-256 用于检测内容意外变更，不能代替签名或加密。
-- 每张表最多读取 50,000 行，CLI 每个进程输出及制品限 64 MiB。`max_rows` 限制结果，不会截断外键闭包。大型数据库请先准备更小的来源；首版没有流式采集、云数据库分支或持续同步。
+- 默认在 PostgreSQL 内找出可达记录，只传回入选行；显式子表关系建议对对应外键列建立索引。`capture --scan` 保留每表 50,000 行上限的参考实现。CLI 单个进程输出及制品限 64 MiB。`max_rows` 超出时拒绝产出，不截断外键闭包。项目不提供流式导出、云数据库分支或持续同步。
+- `rehearse` 在空测试库执行实际写入并验证延迟约束，成功也回滚。失败时 CLI 只显示 SQLSTATE（如 PostgreSQL 返回），不打印可能包含输入值的数据库错误详情。回滚保护表数据；数据库日志或序列等非事务性副作用不在此保证内。
 - 支持同一 schema 普通表、受支持的主键类型及指向声明主键的 `MATCH SIMPLE` 外键。目标库须先执行应用迁移，指定表为空。首版不搬运 DDL，不重置序列，不运行目标用户触发器。[详细配方与兼容性](docs/recipe.md)。
 
 ## 验证与出处
@@ -67,4 +69,4 @@ moon build --target js --release --deny-warn cmd/main
 node scripts/integration.mjs
 ```
 
-集成测试覆盖一致性、关联范围、遮盖、篡改检测、外键变化、重复恢复拒绝与事务回滚。[设计与相近项目](docs/design.md)。许可证：[Apache-2.0](LICENSE)。
+集成测试覆盖一致性、关联范围、遮盖、篡改检测、外键变化、复合键、跨表循环、重复恢复拒绝、迁移预演与事务回滚。[评审复现步骤](docs/acceptance.md) · [设计与相近项目](docs/design.md)。许可证：[Apache-2.0](LICENSE)。

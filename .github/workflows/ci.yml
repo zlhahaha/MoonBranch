@@ -44,6 +44,9 @@ jobs:
       - name: Check, build and test
         run: |
           moon version --all
+          actual=$(moonc -v 2>&1 | sed -nE 's/^v?([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | head -1)
+          test -n "$actual"
+          test "$(printf '%s\n' 0.10.14 "$actual" | sort -V | head -1)" = 0.10.14
           moon fmt --check
           moon check --deny-warn
           moon info

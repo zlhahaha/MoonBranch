@@ -38,6 +38,21 @@ pub fn verify_branch(spec : Spec, data : Dataset) -> Unit raise BranchError {
 ///|
 /// Generate a transaction for an empty, pre-migrated development database.
 pub fn restore_sql(spec : Spec, data : Dataset) -> String raise BranchError {
+  replay_sql(spec, data, commit=true)
+}
+
+///|
+/// Exercise the same writes and deferred checks as restore, then roll back.
+pub fn rehearse_sql(spec : Spec, data : Dataset) -> String raise BranchError {
+  replay_sql(spec, data, commit=false)
+}
+
+///|
+fn replay_sql(
+  spec : Spec,
+  data : Dataset,
+  commit~ : Bool,
+) -> String raise BranchError {
   verify_branch(spec, data)
   let sql = StringBuilder()
   sql.write_string("BEGIN;\n\{pg_settings}")
@@ -87,6 +102,7 @@ pub fn restore_sql(spec : Spec, data : Dataset) -> String raise BranchError {
       .join(",\n")
     sql.write_string("INSERT INTO \{name} (\{columns}) VALUES\n\{values};\n")
   }
-  sql.write_string("SET CONSTRAINTS ALL IMMEDIATE;\nCOMMIT;\n")
+  sql.write_string("SET CONSTRAINTS ALL IMMEDIATE;\n")
+  sql.write_string(if commit { "COMMIT;\n" } else { "ROLLBACK;\n" })
   sql.to_string()
 }

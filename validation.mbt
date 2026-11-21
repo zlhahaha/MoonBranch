@@ -87,7 +87,8 @@ pub fn validate(spec : Spec) -> Unit raise BranchError {
     require(!root.keys.is_empty(), "each root needs at least one key")
     for key in root.keys {
       require(
-        key.length() == table.key.length() && key.all(fn(v) { v is String(_) }),
+        key.length() == table.key.length() &&
+        key.all(fn(v) { v is String(_) && safe_input(v) }),
         "root key for \{root.table} must be an array of text values matching the primary key",
       )
     }

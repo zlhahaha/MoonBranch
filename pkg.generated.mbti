@@ -12,9 +12,13 @@ pub fn capture_sql(Spec) -> String raise BranchError
 
 pub fn check_capture_size(Dataset) -> Unit raise BranchError
 
+pub fn indexed_capture_sql(Spec) -> String raise BranchError
+
 pub fn parse_dataset(String) -> Dataset raise
 
 pub fn parse_spec(String) -> Spec raise
+
+pub fn rehearse_sql(Spec, Dataset) -> String raise BranchError
 
 pub fn restore_sql(Spec, Dataset) -> String raise BranchError
 
