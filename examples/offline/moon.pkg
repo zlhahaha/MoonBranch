@@ -1,0 +1,5 @@
+import {
+  "zlhahaha/moonbranch" @branch,
+}
+
+pkgtype(kind: "executable")

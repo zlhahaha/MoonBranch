@@ -45,8 +45,16 @@ PowerShell 中用 `$env:MOONBRANCH_SOURCE = 'moonbranch_demo_source'` 或 `$env:
 
 ## MoonBit 库
 
+从仓库根目录运行下面的工单示例，只需要 MoonBit 和 Node.js。示例调用库的公开接口，从内存快照选取工单 `T42`。输出包含该工单和负责人 `U1`，邮箱为 `null`，另一张属于同一人的工单 `T11` 被排除。[示例源码](examples/offline/main.mbt)
+
 ```bash
-moon add zlhahaha/moonbranch@0.3.0
+moon run examples/offline
+```
+
+其他 MoonBit 项目可以从 Mooncakes 安装此库。
+
+```bash
+moon add zlhahaha/moonbranch@0.3.1
 ```
 
 在调用方 `moon.pkg` 引入 `"zlhahaha/moonbranch" @branch`。`parse_spec`、`parse_dataset` 读取输入；`slice` 和 `verify_branch` 不依赖数据库连接。需要接入自己的 PostgreSQL 客户端时，可用 `capture_sql`、`check_capture_size` 和 `restore_sql`。完整签名见 [公开接口](pkg.generated.mbti)。Node 只负责进程、文件和 SHA-256。
@@ -60,6 +68,12 @@ moon add zlhahaha/moonbranch@0.3.0
 
 ## 验证与出处
 
+用 PostgreSQL 自带的 `pgbench` 复现一笔交易。配置好可创建临时库的测试账号并构建 CLI 后，运行以下命令。它从 100,011 条账户、柜员和网点记录中取出这笔交易涉及的 3 条，再分别在完整库和恢复后的库上运行相同交易，核对交易明细及三个余额。示例自行创建并清理两个临时库。需要 `pgbench` 和 `psql` 均在 PATH 中。
+
+```bash
+node examples/pgbench/replay.mjs
+```
+
 ```bash
 moon fmt --check
 moon check --deny-warn
@@ -69,4 +83,4 @@ moon build --target js --release --deny-warn cmd/main
 node scripts/integration.mjs
 ```
 
-集成测试覆盖一致性、关联范围、遮盖、篡改检测、外键变化、复合键、跨表循环、重复恢复拒绝、迁移预演与事务回滚。[评审复现步骤](docs/acceptance.md) · [0.3.0 工作流](docs/workflows.md) · [设计与相近项目](docs/design.md)。许可证：[Apache-2.0](LICENSE)。
+集成测试覆盖一致性、关联范围、遮盖、篡改检测、外键变化、复合键、跨表循环、重复恢复拒绝、迁移预演与事务回滚。[评审复现步骤](docs/acceptance.md) · [命令行工作流](docs/workflows.md) · [设计与相近项目](docs/design.md)。许可证见 [Apache-2.0](LICENSE)。

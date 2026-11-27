@@ -37,10 +37,11 @@ function count(file) {
   return total;
 }
 
-const counts = { implementation: 0, tests: 0, excluded_js_ffi: 0 };
+const counts = { implementation: 0, tests: 0, examples: 0, excluded_js_ffi: 0 };
 for (const file of new Set(files)) {
   if (/(^|\/)(generated|vendor)\//.test(file) || /\.generated\.mbt$/.test(file)) continue;
   if (/_w?b?test\.mbt$/.test(file)) counts.tests += count(file);
+  else if (file.startsWith('examples/')) counts.examples += count(file);
   else if (file === 'cmd/main/node_ffi.mbt') counts.excluded_js_ffi += count(file);
   else counts.implementation += count(file);
 }

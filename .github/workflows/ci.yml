@@ -52,10 +52,25 @@ jobs:
           moon check --deny-warn
           moon info
           moon test --deny-warn
+          moon run examples/offline
           moon build --target js --release --deny-warn cmd/main
       - name: Run PostgreSQL integration cases
         run: node scripts/integration.mjs
         env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGUSER: postgres
+          PGPASSWORD: moonbranch-ci
+      - name: Replay the PostgreSQL pgbench transaction on a three-row branch
+        run: |
+          cat > "$RUNNER_TEMP/pgbench" <<'SH'
+          #!/bin/sh
+          exec docker exec -e PGUSER=postgres "$POSTGRES_CONTAINER" pgbench "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/pgbench"
+          MOONBRANCH_PGBENCH="$RUNNER_TEMP/pgbench" node examples/pgbench/replay.mjs
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
           PGHOST: 127.0.0.1
           PGPORT: ${{ job.services.postgres.ports[5432] }}
           PGUSER: postgres
