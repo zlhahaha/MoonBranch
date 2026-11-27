@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,6 +34,43 @@ function cli(args, opts) {
   return exec(process.execPath, ['bin/moonbranch.mjs', ...args], opts);
 }
 
+function checkInheritance(source, target) {
+  const env = { MOONBRANCH_SOURCE: source, MOONBRANCH_TARGET: target };
+  const recipe = join(dir, 'inheritance-recipe.json');
+  const branch = join(dir, 'inheritance-before.json');
+  const rejected = join(dir, 'inheritance-rejected.json');
+  for (const database of [source, target]) {
+    sql(database, `CREATE SCHEMA family;
+      CREATE TABLE family.parent (id integer PRIMARY KEY);
+      CREATE TABLE family.child (id integer PRIMARY KEY);`);
+  }
+  sql(source, 'INSERT INTO family.child VALUES (42)');
+  writeFileSync(recipe, JSON.stringify({
+    version: 1, schema: 'family', max_rows: 1, follow: [], masks: [],
+    tables: [{ name: 'child', columns: ['id'], key: ['id'], foreign_keys: [] }],
+    roots: [{ table: 'child', keys: [['42']] }],
+  }));
+  cli(['capture', recipe, branch], { env });
+  const eligibility = () => JSON.parse(cli(['catalog', 'family'], { env })).tables
+    .map(({ name, eligible }) => [name, eligible]);
+  for (const database of [source, target]) {
+    sql(database, 'ALTER TABLE family.child INHERIT family.parent');
+  }
+  assert.deepEqual(eligibility(), [['child', false], ['parent', false]]);
+  for (const mode of [[], ['--scan']]) {
+    assert.match(cli(['capture', ...mode, recipe, rejected], { env, failure: true }), /SQLSTATE P0001/);
+    assert.equal(existsSync(rejected), false);
+  }
+  for (const action of ['rehearse', 'restore']) {
+    assert.match(cli([action, branch], { env, failure: true }), /SQLSTATE P0001/);
+    assert.equal(sql(target, 'SELECT count(*) FROM family.child'), '0');
+  }
+  sql(source, 'ALTER TABLE family.child NO INHERIT family.parent');
+  assert.deepEqual(eligibility(), [['child', true], ['parent', true]]);
+  cli(['capture', recipe, rejected], { env });
+  assert.deepEqual(readFileSync(rejected), readFileSync(branch));
+}
+
 try {
   const schema = readFileSync(join(root, 'examples/shop/schema.sql'), 'utf8');
   const seed = readFileSync(join(root, 'examples/shop/seed.sql'), 'utf8');
@@ -42,6 +80,7 @@ try {
     sql(database, schema);
   }
   sql(source, seed);
+  checkInheritance(source, target);
   const branch = join(dir, 'branch.json'), second = join(dir, 'second.json');
   const recipe = 'examples/shop/recipe.json';
   const env = { MOONBRANCH_SOURCE: source, MOONBRANCH_TARGET: target };
@@ -66,6 +105,27 @@ try {
   writeFileSync(policy, JSON.stringify(policyBody));
   assert.equal(JSON.parse(cli(['check-policy', recipe, policy])).allowed, true);
   assert.equal(JSON.parse(cli(['audit', branch, policy])).allowed, true);
+  const annotatedRecipe = join(dir, 'annotated-recipe.json');
+  const annotated = structuredClone(authored);
+  annotated.tables[0].comment = 'local annotation';
+  writeFileSync(annotatedRecipe, JSON.stringify(annotated));
+  for (const mode of [[], ['--scan'], ['--policy', policy]]) {
+    const destination = join(dir, 'annotated-output.json');
+    assert.match(cli(['capture', ...mode, annotatedRecipe, destination], { env, failure: true }), /undeclared fields/);
+    assert.equal(existsSync(destination), false);
+  }
+  const legacy = join(dir, 'annotated-v1.branch.json');
+  for (const location of ['envelope', 'payload', 'spec', 'data']) {
+    const old = JSON.parse(contents);
+    const object = location === 'envelope' ? old : location === 'payload' ? old.payload : old.payload[location];
+    object.comment = 'local annotation';
+    old.sha256 = createHash('sha256').update(JSON.stringify(old.payload)).digest('hex');
+    writeFileSync(legacy, JSON.stringify(old));
+    assert.match(cli(['audit', legacy, policy], { failure: true }), /undeclared fields/);
+  }
+  const cleaned = join(dir, 'cleaned.branch.json');
+  cli(['normalize', legacy, cleaned]);
+  assert.equal(JSON.parse(cli(['audit', cleaned, policy])).allowed, true);
   const audited = join(dir, 'audited.json');
   cli(['capture', '--policy', policy, recipe, audited], { env });
   assert.equal(readFileSync(audited, 'utf8'), contents);
@@ -125,6 +185,8 @@ try {
 
   const csv = join(dir, 'csv.json'), csvRestored = join(dir, 'csv-restored.json');
   cli(['export-csv', branch, csv]);
+  assert.match(cli(['import-csv', annotatedRecipe, csv, csvRestored], { failure: true }), /undeclared fields/);
+  assert.equal(existsSync(csvRestored), false);
   cli(['import-csv', recipe, csv, csvRestored]);
   assert.equal(readFileSync(csvRestored, 'utf8'), contents);
   const normalized = join(dir, 'normalized.json'), normalizedAgain = join(dir, 'normalized-again.json');

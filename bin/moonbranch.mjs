@@ -103,11 +103,16 @@ function writeNew(path, content) {
   finally { unlinkSync(temp); }
 }
 
-function loadBranch(path) {
+function loadBranch(path, { audit = false } = {}) {
   const artifact = readJson(path, 'branch');
   if (artifact?.format !== 'moonbranch/v1' || !artifact.payload ||
       artifact.sha256 !== sha256(artifact.payload)) {
     throw Error('invalid branch format or SHA-256 mismatch');
+  }
+  if (audit && (Object.keys(artifact).some(key => !['format', 'sha256', 'payload'].includes(key)) ||
+      Object.keys(artifact.payload).some(key => !['spec', 'data'].includes(key)) ||
+      Object.keys(artifact.payload.data ?? {}).some(key => key !== 'tables'))) {
+    throw Error('branch contains undeclared fields');
   }
   engine('verify', artifact.payload);
   return artifact;
@@ -382,7 +387,7 @@ function main([command, ...args]) {
     return;
   }
   if ((command === 'check-policy' || command === 'audit') && args.length === 2) {
-    const input = command === 'audit' ? loadBranch(args[0]).payload : { spec: readJson(args[0], 'recipe') };
+    const input = command === 'audit' ? loadBranch(args[0], { audit: true }).payload : { spec: readJson(args[0], 'recipe') };
     const report = JSON.parse(engine(command, { ...input, policy: readJson(args[1], 'policy') }));
     console.log(JSON.stringify(report, null, 2));
     if (!report.allowed) process.exitCode = 2;

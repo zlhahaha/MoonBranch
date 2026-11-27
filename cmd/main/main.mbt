@@ -23,6 +23,17 @@ fn dispatch(operation : String, input : String) -> String raise {
     raise @branch.Invalid("missing recipe")
   }
   let spec : @branch.Spec = @json.from_json(spec_json)
+  match operation {
+    "capture-sql"
+    | "indexed-capture-sql"
+    | "import-csv"
+    | "check-policy"
+    | "audit" =>
+      if spec_json != spec.to_json() {
+        raise @branch.Invalid("recipe contains undeclared fields")
+      }
+    _ => ()
+  }
   if operation == "capture-sql" {
     return @branch.capture_sql(spec)
   }

@@ -24,6 +24,14 @@ fn assert_sql(condition : String, message : String) -> String {
 }
 
 ///|
+/// Both discovery and transaction-time validation bind pg_class as t.
+/// pg_inherits describes current membership on either side of an edge.
+let eligible_table_sql : String =
+  #|t.relkind = 'r' AND NOT t.relispartition AND NOT t.relrowsecurity
+  #|AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_inherits i
+  #|                WHERE i.inhparent = t.oid OR i.inhrelid = t.oid)
+
+///|
 fn catalog_checks(spec : Spec) -> String {
   let sql = StringBuilder()
   for table in spec.tables {
@@ -39,7 +47,7 @@ fn catalog_checks(spec : Spec) -> String {
     let include_cols = "a.attname IN (\{columns}) AND a.attnum > 0 AND NOT a.attisdropped"
     sql.write_string(
       assert_sql(
-        "EXISTS (SELECT 1 FROM pg_catalog.pg_class WHERE oid = \{relation} AND relkind = 'r' AND NOT relispartition AND NOT relhassubclass AND NOT relrowsecurity)",
+        "EXISTS (SELECT 1 FROM pg_catalog.pg_class t WHERE t.oid = \{relation} AND \{eligible_table_sql})",
         "unsupported relation kind or row-level policy: \{table.name}",
       ),
     )

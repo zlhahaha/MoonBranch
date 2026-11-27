@@ -138,7 +138,7 @@ pub fn inspect_catalog_sql(schema : String) -> String raise BranchError {
     $|  'name', t.relname, 'columns', COALESCE(a.value,'[]'),
     $|  'primary_key', COALESCE(p.columns,'[]'), 'foreign_keys', COALESCE(f.value,'[]'),
     $|  'indexes', COALESCE(i.value,'[]'),
-    $|  'eligible', t.relkind='r' AND NOT t.relispartition AND NOT t.relhassubclass AND NOT t.relrowsecurity,
+    $|  'eligible', \{eligible_table_sql},
     $|  'has_triggers', EXISTS (SELECT 1 FROM pg_trigger g WHERE g.tgrelid=t.oid AND NOT g.tgisinternal AND g.tgenabled <> 'D')
     $|) ORDER BY t.relname COLLATE "C"),'[]')) FROM relations t
     $|LEFT JOIN column_info a ON a.attrelid=t.oid
