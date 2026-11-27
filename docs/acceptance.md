@@ -12,7 +12,7 @@
 | 可运行示例 | [纯 MoonBit 离线样例](../examples/offline)、[合成订单、迁移和配方](../examples/shop)、[pgbench 交易重放](../examples/pgbench/replay.mjs)。 |
 | 核心路径测试 | MoonBit 单测及 [PostgreSQL 端到端测试](../scripts/integration.mjs)。 |
 | Mooncakes 发布 | 上述注册表入口。 |
-| 许可及素材来源 | [Apache-2.0](../LICENSE)、[设计与来源](design.md)。订单夹具为项目自制，银行样本由本机 pgbench 生成。 |
+| 许可及素材来源 | [Apache-2.0](../LICENSE)、[设计与来源](design.md)。订单夹具为项目自制，银行样本由 pgbench 生成。Umami 的迁移和站点夹具保留[上游 MIT 许可](../examples/umami/upstream/LICENSE)。 |
 
 在配置好 `psql` 和隔离的 PostgreSQL 实例后，运行：
 
@@ -44,6 +44,8 @@ node scripts/integration.mjs
 脚本以同一随机种子、单客户、单线程在两库重放该交易，断言账户、柜员、网点、金额和三个余额。PostgreSQL 18.6 本地实测中，种子 2026 对应金额 1,983，重放前的三个余额均为 1,983，重放后两库均为 3,966。这里验证一笔已选定交易的行为一致性。吞吐量、并发调度和其他交易需要各自的实验。
 
 ## 已复现的边界回归
+
+Umami 案例使用固定版本的实际 PostgreSQL 迁移，分别验证访问分组、历史字段保留、约束失败和 DDL 回滚。复现命令为 `node examples/umami/replay.mjs`，两组 PostgreSQL CI 任务均执行该案例。[过程、输入和实测结果](../examples/umami/README.md)
 
 MoonBit 测试还枚举了三行数据可形成的全部 64 种单外键图，逐一尝试 7 种非空根集合和启用、关闭子边的两种配置。在这 896 组输入中，测试通过沿父指针推导预期的祖先与后代集合，与库的实际输出逐行比较。这覆盖了共享父行、自引用、循环及空外键。[闭包测试](../graph_wbtest.mbt)
 

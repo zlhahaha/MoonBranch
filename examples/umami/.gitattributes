@@ -1,0 +1,2 @@
+# Preserve the upstream bytes verified by upstream-lock.json on every platform.
+upstream/** -text linguist-vendored

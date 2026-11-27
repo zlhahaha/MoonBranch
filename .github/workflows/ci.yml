@@ -61,6 +61,13 @@ jobs:
           PGPORT: ${{ job.services.postgres.ports[5432] }}
           PGUSER: postgres
           PGPASSWORD: moonbranch-ci
+      - name: Reproduce the Umami visit-ID migration and its rollback
+        run: node examples/umami/replay.mjs
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGUSER: postgres
+          PGPASSWORD: moonbranch-ci
       - name: Replay the PostgreSQL pgbench transaction on a three-row branch
         run: |
           cat > "$RUNNER_TEMP/pgbench" <<'SH'

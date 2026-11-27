@@ -1,0 +1,14 @@
+{
+  "repository": "https://github.com/umami-software/umami",
+  "release": "v2.19.0",
+  "commit": "60eaaaff60a38efb3c779a250742187ec9201944",
+  "sha256": {
+    "LICENSE": "d59f69c3a56253a150adfc42b41acd49e9024410ad087c58a23d506623258dfe",
+    "cypress/fixtures/websites.json": "99eaa324beaffd485e12bda2e4febd90006557ffe5267a4b09e3e15b45380bb0",
+    "db/postgresql/migrations/01_init/migration.sql": "65f0f9ee4a3b432e7fa917795033254887497a849d95acf7d9cb4ff24b45f98f",
+    "db/postgresql/migrations/02_report_schema_session_data/migration.sql": "4cc3c14482cb8700574cbdbdb478a93ccd1cabb0aeed37dfffb77a80278ce575",
+    "db/postgresql/migrations/03_metric_performance_index/migration.sql": "baf86a7adc077bc46ea646d86aabc5f613aeb311e63894366979a18f6a9ca48c",
+    "db/postgresql/migrations/04_team_redesign/migration.sql": "eb0e4ae2ef5204bc67ddb248358a402cd3bd88567d710f808f16c5124e5fd9cb",
+    "db/postgresql/migrations/05_add_visit_id/migration.sql": "12e5b277e41da871b0768118937cef221c4d4f9c3206b719fffba86324df7a11"
+  }
+}
